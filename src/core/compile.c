@@ -2255,48 +2255,23 @@ static codeinfo compiler_compileregistersequence(compiler *c, int n, syntaxtreei
     return out;
 }
 
-/** Compiles a list or tuple */
-static codeinfo compiler_list(compiler *c, syntaxtreenode *node, registerindx reqout) {
-    syntaxtreenodetype flattentype[] = { NODE_ARGLIST };
+/** Compiles a call to a builtin constructor.
+ *  @param[in] fnlabel     builtin constructor name
+ *  @param[in] type        type recorded on the destination register
+ *  @param[in] ntypes      number of entries in flattentype
+ *  @param[in] flattentype  node types to flatten through
+ *  @param[in] reqout      requested output register
+ *  @returns a codeinfo structure */
+static codeinfo compiler_constructorcall(compiler *c, syntaxtreenode *node, char *fnlabel, value type, unsigned int ntypes, syntaxtreenodetype *flattentype, registerindx reqout) {
     instructionindx start = compiler_currentinstructionindex(c);
 
-    // Set up a call to the List() or Tuple() function as appropriate
-    char *classname = (node->type==NODE_TUPLE ? TUPLE_CLASSNAME : LIST_CLASSNAME);
-    value type = (node->type==NODE_TUPLE ? _tupletype : _listtype);
-    
-    codeinfo out = compiler_findbuiltin(c, node, classname, reqout);
+    codeinfo out = compiler_findbuiltin(c, node, fnlabel, reqout);
     if (!compiler_regcheckandsetcurrenttype(c, node, out.dest, type)) return CODEINFO_EMPTY;
 
     varray_syntaxtreeindx entries;
     varray_syntaxtreeindxinit(&entries);
-    if (node->right!=SYNTAXTREE_UNCONNECTED) syntaxtree_flatten(compiler_getsyntaxtree(c), node->right, sizeof(flattentype)/sizeof(syntaxtreenodetype), flattentype, &entries);
-    
-    compiler_compileregistersequence(c, entries.count, entries.data, NULL, NULL);
-    
-    if (!compiler_haserror(c)) compiler_addinstruction(c, ENCODE_DOUBLE(OP_CALL, out.dest, entries.count), node);
-    
-    varray_syntaxtreeindxclear(&entries);
-    compiler_regfreetoend(c, out.dest+1);
-
-    out.ninstructions=(unsigned int) (compiler_currentinstructionindex(c) - start);
-    return out;
-}
-
-/** Compiles a dictionary */
-static codeinfo compiler_dictionary(compiler *c, syntaxtreenode *node, registerindx reqout) {
-    syntaxtreenodetype flattentype[] = { NODE_DICTIONARY, NODE_DICTENTRY };
-    instructionindx start = compiler_currentinstructionindex(c);
-
-    // Set up a call to the Dictionary() function */
-    codeinfo out = compiler_findbuiltin(c, node, DICTIONARY_CLASSNAME, reqout);
-    if (!compiler_regcheckandsetcurrenttype(c, node, out.dest, _dicttype)) return CODEINFO_EMPTY;
-
-    // Flatten to key, value, key, value, ...
-    varray_syntaxtreeindx entries;
-    varray_syntaxtreeindxinit(&entries);
-    
-    if (node->left!=SYNTAXTREE_UNCONNECTED) syntaxtree_flatten(compiler_getsyntaxtree(c), node->left, sizeof(flattentype)/sizeof(syntaxtreenodetype), flattentype, &entries);
-    if (node->right!=SYNTAXTREE_UNCONNECTED) syntaxtree_flatten(compiler_getsyntaxtree(c), node->right, sizeof(flattentype)/sizeof(syntaxtreenodetype), flattentype, &entries);
+    if (node->left!=SYNTAXTREE_UNCONNECTED) syntaxtree_flatten(compiler_getsyntaxtree(c), node->left, ntypes, flattentype, &entries);
+    if (node->right!=SYNTAXTREE_UNCONNECTED) syntaxtree_flatten(compiler_getsyntaxtree(c), node->right, ntypes, flattentype, &entries);
 
     compiler_compileregistersequence(c, entries.count, entries.data, NULL, NULL);
 
@@ -2307,6 +2282,22 @@ static codeinfo compiler_dictionary(compiler *c, syntaxtreenode *node, registeri
 
     out.ninstructions=(unsigned int) (compiler_currentinstructionindex(c)-start);
     return out;
+}
+
+/** Compiles a list or tuple */
+static codeinfo compiler_list(compiler *c, syntaxtreenode *node, registerindx reqout) {
+    syntaxtreenodetype flattentype[] = { NODE_ARGLIST };
+    char *classname = (node->type==NODE_TUPLE ? TUPLE_CLASSNAME : LIST_CLASSNAME);
+    value type = (node->type==NODE_TUPLE ? _tupletype : _listtype);
+
+    return compiler_constructorcall(c, node, classname, type, sizeof(flattentype)/sizeof(syntaxtreenodetype), flattentype, reqout);
+}
+
+/** Compiles a dictionary */
+static codeinfo compiler_dictionary(compiler *c, syntaxtreenode *node, registerindx reqout) {
+    syntaxtreenodetype flattentype[] = { NODE_DICTIONARY, NODE_DICTENTRY };
+
+    return compiler_constructorcall(c, node, DICTIONARY_CLASSNAME, _dicttype, sizeof(flattentype)/sizeof(syntaxtreenodetype), flattentype, reqout);
 }
 
 /** Compiles a range */

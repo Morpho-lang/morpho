@@ -27,6 +27,9 @@
 #define VOLUMEENCLOSED_ZERO            "VolEnclZero"
 #define VOLUMEENCLOSED_ZERO_MSG        "VolumeEnclosed detected an element of zero size. Check that a mesh point is not coincident with the origin."
 
+#define MESH_HIGHDIM                   "MeshHighDim"
+#define MESH_HIGHDIM_MSG               "%s is only defined for a mesh of dimension 3 or less (dimension %u)."
+
 void size_initialize(void);
 
 #endif

@@ -107,14 +107,17 @@ bool gradsq_evaluategradient3d(objectmesh *mesh, objectfield *field, int nv, int
         if (!field_getelementaslist(field, MESH_GRADE_VERTEX, vid[i], 0, &nentries, &f[i])) return false;
     }
 
-    // Build a matrix such that the columns are x_i - x_0
-    for (unsigned int i=1; i<nv; i++) {
-        functional_vecsub(mesh->dim, x[i], x[0], &xarray[(i-1)*mesh->dim]);
-    }
+    if ((unsigned int) nv!=mesh->dim+1) return false;
 
     for (unsigned int i=0; i<mesh->dim*nentries; i++) out[i]=0;
 
-    objectmatrix M = MORPHO_STATICMATRIX(xarray, mesh->dim, mesh->dim);
+    // Build a matrix such that the columns are x_i - x_0
+    unsigned int nside=(unsigned int) nv-1;
+    for (unsigned int i=1; i<nside+1; i++) {
+        functional_vecsub(mesh->dim, x[i], x[0], &xarray[(i-1)*mesh->dim]);
+    }
+
+    objectmatrix M = MORPHO_STATICMATRIX(xarray, mesh->dim, nside);
     objectmatrix Mt = MORPHO_STATICMATRIX(xtarray, mesh->dim, mesh->dim);
     matrix_transpose(&M, &Mt);
 
@@ -122,8 +125,7 @@ bool gradsq_evaluategradient3d(objectmesh *mesh, objectfield *field, int nv, int
 
     // Loop over elements of the field
     for (unsigned int i=0; i<nentries; i++) {
-        // Copy across the field values to form the rhs
-        for (unsigned int j=0; j<mesh->dim; j++) out[i*mesh->dim+j] = f[j+1][i]-f[0][i];
+        for (unsigned int j=0; j<nside; j++) out[i*mesh->dim+j] = f[j+1][i]-f[0][i];
     }
 
     // Solve to obtain the gradient of each element
@@ -178,7 +180,8 @@ bool gradsq_integrand(vm *v, objectmesh *mesh, elementid id, int nv, int *vid, v
         if (nv!=3) MORPHO_FAILVARGS(v, FUNCTIONAL_VERTEXCOUNT, id, 3, nv);
         if (!gradsq_evaluategradient(mesh, eref->field, nv, vid, grad)) return false;
     } else if (eref->grade==3) {
-        if (!gradsq_evaluategradient3d(mesh, eref->field, nv, vid, grad)) return false;
+        if (!gradsq_evaluategradient3d(mesh, eref->field, nv, vid, grad))
+            MORPHO_FAILVARGS(v, FUNCTIONAL_VERTEXCOUNT, id, (int) mesh->dim+1, nv);
     } else {
         MORPHO_FAILVARGS(v, FUNC_ELNTFND, (unsigned int) eref->grade);
     }

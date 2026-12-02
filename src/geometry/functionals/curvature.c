@@ -390,6 +390,7 @@ bool curvature_ordervertices(varray_elementid *synid, int nv, int *vids) {
 
 /** Calculate the integral of the mean curvature squared  */
 bool meancurvaturesq_integrand(vm *v, objectmesh *mesh, elementid id, int nv, int *vid, void *ref, double *out) {
+    if (mesh->dim!=3) { *out=0; return true; }
     areacurvatureref *cref = (areacurvatureref *) ref;
     double areasum = 0;
     bool success=false;
@@ -466,6 +467,7 @@ MORPHO_ENDCLASS
 
 /** Calculate the integral of the gaussian curvature  */
 bool gausscurvature_integrand(vm *v, objectmesh *mesh, elementid id, int nv, int *vid, void *ref, double *out) {
+    if (mesh->dim!=3) { *out=0; return true; }
     areacurvatureref *cref = (areacurvatureref *) ref;
     double anglesum = 0, areasum = 0;
     bool success=false;

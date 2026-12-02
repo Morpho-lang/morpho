@@ -1648,6 +1648,14 @@ This error occurs when VolumeEnclosed detects an element of zero size. Check tha
     var func = VolumeEnclosed()
     func.total(mesh) // Causes 'VolEnclZero' if an element is coincident with the origin
 
+### MeshHighDim
+[tagmeshhighdim]: # (meshhighdim)
+
+This error occurs when Area or AreaEnclosed is evaluated on a mesh whose embedding dimension is greater than 3.
+
+    var m = Mesh(Matrix(4, 3))
+    Area().total(m) // Causes 'MeshHighDim'
+
 ### HydrglFldGrd
 [taghydrglfldgrd]: # (hydrglfldgrd)
 

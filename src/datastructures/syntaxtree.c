@@ -193,6 +193,7 @@ bool syntaxtree_addnode(syntaxtree *tree, syntaxtreenodetype type, value content
 
 /** Gets a syntaxtree node from its index */
 syntaxtreenode *syntaxtree_nodefromindx(syntaxtree *tree, syntaxtreeindx indx) {
+    if (indx==SYNTAXTREE_UNCONNECTED) return NULL;
     return tree->tree.data+indx;
 }
 

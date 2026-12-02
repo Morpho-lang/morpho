@@ -1,0 +1,9 @@
+// Triangle in 4D
+var dim = 4
+var v = Matrix(dim, 3)
+var m = Mesh(v)
+var trips = []
+for (i in 0...3) trips.append([i, 0, 1])
+m.addgrade(2, Sparse(trips))
+print GaussCurvature().total(m)
+// expect: 0

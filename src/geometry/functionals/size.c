@@ -118,6 +118,7 @@ MORPHO_ENDCLASS
 /** Calculate area enclosed */
 bool areaenclosed_integrand(vm *v, objectmesh *mesh, elementid id, int nv, int *vid, void *ref, double *out) {
     if (nv!=2) MORPHO_FAILVARGS(v, FUNCTIONAL_VERTEXCOUNT, id, 2, nv);
+    if (mesh->dim>3) MORPHO_FAILVARGS(v, MESH_HIGHDIM, AREAENCLOSED_CLASSNAME, mesh->dim);
     double *x[nv], cx[mesh->dim], normcx;
     for (int j=0; j<nv; j++) LINALG_ERRCHECKVMRETURN(matrix_getcolumnptr(mesh->vert, vid[j], &x[j]), false);
 
@@ -137,6 +138,7 @@ bool areaenclosed_integrand(vm *v, objectmesh *mesh, elementid id, int nv, int *
 /** Analytic gradient of 1/2 |x0 × x1|. */
 bool areaenclosed_gradient(vm *v, objectmesh *mesh, elementid id, int nv, int *vid, void *ref, objectmatrix *frc) {
     if (nv!=2) MORPHO_FAILVARGS(v, FUNCTIONAL_VERTEXCOUNT, id, 2, nv);
+    if (mesh->dim>3) MORPHO_FAILVARGS(v, MESH_HIGHDIM, AREAENCLOSED_CLASSNAME, mesh->dim);
     double *x[2], x0[3]={0,0,0}, x1[3]={0,0,0}, c[3], f0[3], f1[3], nrm;
     for (int j=0; j<nv; j++) LINALG_ERRCHECKVMRETURN(matrix_getcolumnptr(mesh->vert, vid[j], &x[j]), false);
     for (int k=0; k<mesh->dim; k++) { x0[k]=x[0][k]; x1[k]=x[1][k]; }
@@ -175,6 +177,7 @@ MORPHO_ENDCLASS
 /** Calculate area */
 bool area_integrand(vm *v, objectmesh *mesh, elementid id, int nv, int *vid, void *ref, double *out) {
     if (nv!=3) { *out=0; return true; }
+    if (mesh->dim>3) MORPHO_FAILVARGS(v, MESH_HIGHDIM, AREA_CLASSNAME, mesh->dim);
     double *x[nv], s0[3], s1[3], cx[3];
     for (int j=0; j<3; j++) { s0[j]=0; s1[j]=0; cx[j]=0; }
     for (int j=0; j<nv; j++) LINALG_ERRCHECKVMRETURN(matrix_getcolumnptr(mesh->vert, vid[j], &x[j]), false);
@@ -191,6 +194,7 @@ bool area_integrand(vm *v, objectmesh *mesh, elementid id, int nv, int *vid, voi
 /** Calculate scaled gradient */
 bool area_gradient_scale(vm *v, objectmesh *mesh, elementid id, int nv, int *vid, void *ref, objectmatrix *frc, double scale) {
     if (nv!=3) MORPHO_FAILVARGS(v, FUNCTIONAL_VERTEXCOUNT, id, 3, nv);
+    if (mesh->dim>3) MORPHO_FAILVARGS(v, MESH_HIGHDIM, AREA_CLASSNAME, mesh->dim);
     double *x[nv], s0[3], s1[3], s01[3], s010[3], s011[3];
     double norm;
     for (int j=0; j<3; j++) { s0[j]=0; s1[j]=0; s01[j]=0; s010[j]=0; s011[j]=0; }
@@ -368,6 +372,7 @@ void size_initialize(void) {
     builtin_addclass(VOLUME_CLASSNAME, MORPHO_GETCLASSDEFINITION(Volume), objclass);
 
     morpho_defineerror(VOLUMEENCLOSED_ZERO, ERROR_HALT, VOLUMEENCLOSED_ZERO_MSG);
+    morpho_defineerror(MESH_HIGHDIM, ERROR_HALT, MESH_HIGHDIM_MSG);
 }
 
 #endif

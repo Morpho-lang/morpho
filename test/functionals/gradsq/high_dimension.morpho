@@ -1,0 +1,8 @@
+// Tetrahedron in 6D
+var dim = 6
+var v = Matrix(dim, 4)
+var m = Mesh(v)
+m.addgrade(3, Sparse([[0, 0, 1], [1, 0, 1], [2, 0, 1], [3, 0, 1]]))
+var f = Field(m, 0)
+print GradSq(f).total(m)
+// expect error: 'FnctlVrtCnt'

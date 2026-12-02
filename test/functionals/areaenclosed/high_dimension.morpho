@@ -1,0 +1,6 @@
+// Edge in 4D
+var dim = 4
+var m = Mesh(Matrix(dim, 2))
+m.addgrade(1, Sparse([[0, 0, 1], [1, 0, 1]]))
+print AreaEnclosed().total(m)
+// expect error: 'MeshHighDim'
